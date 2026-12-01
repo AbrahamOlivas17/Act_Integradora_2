@@ -26,9 +26,9 @@ def leer_datos():
         capacidades.append(fila)
         idx += 1
         
-    # Leer coordenadas de las centrales
+    # Leer coordenadas de las centrales (todas las lineas que queden)
     centrales = []
-    for _ in range(n):
+    while idx < len(lineas):
         coord_str = lineas[idx].replace('(', '').replace(')', '')
         x, y = map(float, coord_str.split(','))
         centrales.append((x, y))
@@ -143,22 +143,64 @@ def resolver_flujo_maximo(n, capacidades):
         
     return flujo_max
 
-# 4. CENTRAL MAS CERCANA Y POLIGONOS (Aproximacion Voronoi / Vecino Cercano)
-def resolver_centrales(n, centrales):
-    # Para cada nodo, generamos un poligono de influencia simple o listamos las regiones
+# 4. CENTRAL MAS CERCANA Y POLIGONOS (Voronoi por recorte de poligonos)
+def recortar_medio_plano(poly, a, b, c):
+    # Conserva los puntos donde a*x + b*y <= c
+    if not poly:
+        return []
+    resultado = []
+    n = len(poly)
+    for i in range(n):
+        p = poly[i]
+        q = poly[(i + 1) % n]
+        fp = a * p[0] + b * p[1] - c
+        fq = a * q[0] + b * q[1] - c
+        if fp <= 0:
+            resultado.append(p)
+        if (fp < 0 and fq > 0) or (fp > 0 and fq < 0):
+            t = fp / (fp - fq)
+            resultado.append((p[0] + t * (q[0] - p[0]),
+                              p[1] + t * (q[1] - p[1])))
+    return resultado
+
+def resolver_centrales(centrales):
+    if not centrales:
+        return []
+    xs = [c[0] for c in centrales]
+    ys = [c[1] for c in centrales]
+    margen = 100.0
+    caja = [(min(xs) - margen, min(ys) - margen),
+            (max(xs) + margen, min(ys) - margen),
+            (max(xs) + margen, max(ys) + margen),
+            (min(xs) - margen, max(ys) + margen)]
+
     poligonos = []
-    for i, c in enumerate(centrales):
-        # Generar un poligono representativo alrededor de la central (cuadrante o area de influencia)
-        x, y = c
-        delta = 25.0 # Margen de influencia simulado
-        poligono = [
-            (x - delta, y - delta),
-            (x + delta, y - delta),
-            (x + delta, y + delta),
-            (x - delta, y + delta)
-        ]
-        poligonos.append(poligono)
+    for i, ci in enumerate(centrales):
+        poly = caja
+        for j, cj in enumerate(centrales):
+            if i == j or ci == cj:
+                continue
+            # Puntos mas cercanos a ci que a cj
+            a = 2 * (cj[0] - ci[0])
+            b = 2 * (cj[1] - ci[1])
+            c = cj[0] ** 2 + cj[1] ** 2 - ci[0] ** 2 - ci[1] ** 2
+            poly = recortar_medio_plano(poly, a, b, c)
+            if not poly:
+                break
+        if poly:
+            poligonos.append([(round(x, 1), round(y, 1)) for x, y in poly])
     return poligonos
+
+def central_mas_cercana(x, y, centrales):
+    # Devuelve la central con menor distancia euclidiana al punto
+    mejor = centrales[0]
+    mejor_d = (x - mejor[0]) ** 2 + (y - mejor[1]) ** 2
+    for c in centrales[1:]:
+        d = (x - c[0]) ** 2 + (y - c[1]) ** 2
+        if d < mejor_d:
+            mejor_d = d
+            mejor = c
+    return mejor
 
 def main():
     datos = leer_datos()
@@ -183,11 +225,14 @@ def main():
     print(f"\n3. Valor de flujo maximo de informacion: {flujo_max}")
     
     # Salida 4: Lista de poligonos para las centrales
-    poligonos = resolver_centrales(n, centrales)
+    poligonos = resolver_centrales(centrales)
     print("\n4. Lista de poligonos de las centrales:")
     for poly in poligonos:
         poly_str = ", ".join([f"({x},{y})" for x, y in poly])
         print(f"[{poly_str}]")
+    if centrales:
+        cerca = central_mas_cercana(0, 0, centrales)
+        print(f"Central mas cercana a (0,0): ({cerca[0]},{cerca[1]})")
 
 if __name__ == "__main__":
     main()
