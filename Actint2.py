@@ -3,7 +3,6 @@ from itertools import permutations
 from collections import deque
 
 def leer_datos():
-    # Lee todas las lineas de la entrada estandar
     lineas = [line.strip() for line in sys.stdin if line.strip()]
     if not lineas:
         return None
@@ -48,7 +47,7 @@ def resolver_mst(n, distancias):
             if distancias[i][j] > 0:
                 aristas.append((distancias[i][j], i, j))
                 
-    aristas.sort() # Ordenar por peso ascendente
+    aristas.sort()
     
     padre = list(range(n))
     def encontrar(i):
@@ -84,8 +83,7 @@ def resolver_tsp(n, distancias):
     for perm in permutations(otros):
         ruta_actual = [inicio] + list(perm) + [inicio]
         dist_actual = 0
-        valida = True
-        
+
         for i in range(len(ruta_actual) - 1):
             d = distancias[ruta_actual[i]][ruta_actual[i+1]]
             dist_actual += d
@@ -219,6 +217,7 @@ def main():
     ruta, costo = resolver_tsp(n, distancias)
     print("\n2. Ruta a seguir por el personal:")
     print(" -> ".join(ruta))
+    print(f"Distancia total: {costo} km")
     
     # Salida 3: Valor de flujo maximo
     flujo_max = resolver_flujo_maximo(n, capacidades)
